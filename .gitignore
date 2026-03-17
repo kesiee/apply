@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Data & output (personal/generated)
+db/*
+output/*
+logs/*
+resumes/*.pdf
+resumes/*.docx
+
+# Keep empty directories
+!db/.gitkeep
+!output/.gitkeep
+!logs/.gitkeep
+
+# Config with secrets
+config.yaml
+
+# Old monolithic company list (replaced by companies/ folder)
+companies.yaml
+
+# Claude Code / IDE
+.claude/
+.claude-notes/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+*.env

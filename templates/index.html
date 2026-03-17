@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Job Search Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { background: #f0f2f5; }
+    .navbar { background: #1a1a2e !important; }
+    .navbar-brand { font-weight: 700; color: #e0e0ff !important; letter-spacing: 1px; }
+    .nav-pills .nav-link { color: #aab0d0; border-radius: 6px; }
+    .nav-pills .nav-link.active { background: #7c83fd; color: #fff; }
+
+    /* Cards */
+    .stat-card { border: none; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); background:#fff; }
+    .stat-number { font-size: 1.9rem; font-weight: 700; color: #1a1a2e; }
+    .stat-label  { font-size: .75rem; color: #6c757d; text-transform: uppercase; letter-spacing:.5px; }
+
+    /* Table */
+    .data-table th { background: #1a1a2e; color: #fff; font-size: .78rem; white-space: nowrap; }
+    .sortable-col { cursor: pointer; user-select: none; }
+    .sortable-col:hover { background: #2a2a4e; }
+    .data-table td { vertical-align: middle; font-size: .82rem; }
+    .score-badge { font-size: .78rem; font-weight: 700; padding: .25em .55em; border-radius: 20px; }
+    .score-high { background:#d4edda; color:#155724; }
+    .score-mid  { background:#fff3cd; color:#856404; }
+    .score-low  { background:#f8d7da; color:#721c24; }
+    .tag { display:inline-block; background:#e8eaff; color:#3d4db7; border-radius:10px;
+           padding:.1em .45em; font-size:.7rem; margin:1px; }
+    .tag-miss { background:#ffe8e8; color:#b73d3d; }
+    .apply-btn { font-size:.72rem; padding:.2em .5em; }
+
+    /* Filter bar */
+    .filter-bar { background:#fff; border-radius:10px; padding:1rem 1.2rem;
+                  box-shadow:0 1px 4px rgba(0,0,0,.07); }
+    .filter-bar select, .filter-bar input { font-size:.82rem; }
+    .filter-label { font-size:.72rem; font-weight:600; color:#6c757d;
+                    text-transform:uppercase; letter-spacing:.4px; margin-bottom:.2rem; }
+
+    /* Charts */
+    .chart-card { border:none; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,.08); background:#fff; }
+    .chart-card .card-header { background:#1a1a2e; color:#fff; border-radius:12px 12px 0 0;
+                               font-weight:600; font-size:.9rem; }
+    /* Applied toggle */
+    .btn-applied           { font-size:.72rem; padding:.2em .5em; transition: all .15s; }
+    .btn-applied.yes       { background:#2cb67d; color:#fff; border-color:#2cb67d; }
+    .btn-applied.no        { background:#f0f2f5; color:#6c757d; border-color:#dee2e6; }
+    .btn-applied.btn-warning      { font-weight:700; }
+    .btn-applied.btn-outline-danger { font-weight:700; }
+
+    /* Status badges */
+    .status-submitted      { background:#cfe2ff; color:#084298; }
+    .status-in_review      { background:#fff3cd; color:#664d03; }
+    .status-interviewing   { background:#ffe5d0; color:#7c3e00; }
+    .status-offer_extended { background:#d1e7dd; color:#0a3622; }
+    .status-rejected       { background:#f8d7da; color:#58151c; }
+    .status-ghosted        { background:#e2e3e5; color:#41464b; }
+
+    /* ATS Score tab */
+    .score-ring { width:90px; height:90px; border-radius:50%; display:flex;
+                  align-items:center; justify-content:center; font-size:1.5rem;
+                  font-weight:700; border:6px solid #7c83fd; color:#1a1a2e; }
+    .desc-preview { max-height:260px; overflow-y:auto; font-size:.82rem;
+                    background:#f8f9fa; border-radius:8px; padding:.8rem; }
+    .empty-state { text-align:center; padding:3rem; color:#6c757d; }
+
+    /* Section divider */
+    .section-title { font-size:.85rem; font-weight:700; color:#6c757d;
+                     text-transform:uppercase; letter-spacing:.6px;
+                     border-bottom:2px solid #dee2e6; padding-bottom:.4rem; margin-bottom:1rem; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg">
+  <div class="container-fluid px-4">
+    <span class="navbar-brand">Job Search Dashboard</span>
+    <ul class="nav nav-pills ms-auto gap-1" id="mainTab" role="tablist">
+      <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-jobs">Jobs</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-tracker" id="btn-tracker-tab">Tracker</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-ats" id="btn-ats-tab">ATS Score</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-analytics">Analytics</button></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="container-fluid px-4 py-3">
+<div class="tab-content">
+
+<!-- ======================================================================= -->
+<!-- TAB 1: JOBS                                                              -->
+<!-- ======================================================================= -->
+<div class="tab-pane fade show active" id="tab-jobs">
+  <div class="filter-bar mb-3 d-flex flex-wrap gap-2 align-items-end">
+    <div>
+      <div class="filter-label">Date Type</div>
+      <select id="f-date-type" class="form-select form-select-sm" style="width:110px">
+        <option value="either">Either</option>
+        <option value="published">Published</option>
+        <option value="scraped">Scraped</option>
+      </select>
+    </div>
+    <div>
+      <div class="filter-label">Days Back</div>
+      <select id="f-days" class="form-select form-select-sm" style="width:80px">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4" selected>4</option>
+        <option value="7">7</option>
+        <option value="14">14</option>
+        <option value="30">30</option>
+      </select>
+    </div>
+    <div>
+      <div class="filter-label">Profile</div>
+      <select id="f-profile" class="form-select form-select-sm" style="width:140px">
+        <option value="">All</option>
+        <option value="ML Engineer">ML</option>
+        <option value="Data Scientist">DS</option>
+        <option value="Data Engineer">DE</option>
+        <option value="General">G</option>
+      </select>
+    </div>
+    <div>
+      <div class="filter-label">Remote</div>
+      <select id="f-remote" class="form-select form-select-sm" style="width:120px">
+        <option value="">All</option>
+        <option value="Remote">Remote</option>
+        <option value="Hybrid">Hybrid</option>
+        <option value="On-site">On-site</option>
+      </select>
+    </div>
+    <div>
+      <div class="filter-label">Visa</div>
+      <select id="f-visa" class="form-select form-select-sm" style="width:130px">
+        <option value="">All</option>
+        <option value="Yes">Sponsors</option>
+        <option value="No">No sponsorship</option>
+        <option value="Not Mentioned">Not mentioned</option>
+      </select>
+    </div>
+    <div>
+      <div class="filter-label">Min Score</div>
+      <input id="f-score" type="number" class="form-control form-control-sm" value="0" min="0" max="100" style="width:70px">
+    </div>
+    <div>
+      <div class="filter-label">Search</div>
+      <input id="f-search" type="text" class="form-control form-control-sm" placeholder="title / company…" style="width:190px">
+    </div>
+    <div class="ms-auto d-flex align-items-end gap-2">
+      <button class="btn btn-sm btn-primary" onclick="loadJobs()">Refresh</button>
+      <span id="jobs-count" class="text-muted" style="font-size:.8rem"></span>
+      <span class="text-muted" style="font-size:.68rem">Shift+click headers to multi-sort</span>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover table-bordered data-table" id="jobs-table">
+      <thead><tr>
+        <th class="sortable-col" onclick="setSort('match_score',event)" id="th-match_score" title="Shift+click to add secondary sort">Score ▼</th>
+        <th>Profile</th><th>Title</th><th>Company</th>
+        <th>Location</th><th>Remote</th><th>Visa</th>
+        <th class="sortable-col" onclick="setSort('job_date_pub',event)" id="th-job_date_pub" title="Shift+click to add secondary sort">Pub Date</th>
+        <th class="sortable-col" onclick="setSort('date_scraped',event)" id="th-date_scraped" title="Shift+click to add secondary sort">Scraped</th>
+        <th>Matched</th><th>Missing</th>
+        <th>Resume</th><th>Applied</th><th>ATS</th><th>Apply</th>
+      </tr></thead>
+      <tbody id="jobs-tbody"><tr><td colspan="15" class="empty-state">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- TAB 2: TRACKER                                                           -->
+<!-- ======================================================================= -->
+<div class="tab-pane fade" id="tab-tracker">
+  <div class="d-flex align-items-center mb-3 gap-2">
+    <h6 class="mb-0 fw-bold">Application Tracker</h6>
+    <span id="tracker-count" class="text-muted" style="font-size:.8rem"></span>
+    <button class="btn btn-sm btn-outline-secondary ms-auto" onclick="loadTracker()">Refresh</button>
+  </div>
+  <!-- Follow-up reminder banner -->
+  <div id="followup-banner" class="alert alert-warning align-items-center gap-2 py-2 mb-3" style="display:none">
+    <span>📬</span>
+    <span id="followup-banner-text" class="flex-grow-1"></span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover table-bordered data-table" id="tracker-table">
+      <thead><tr>
+        <th>Status</th><th>Title</th><th>Company</th>
+        <th>Applied Date</th><th>Days Ago</th><th>Salary</th>
+        <th>Follow-up</th><th>Notes</th><th>Change Status</th><th>Apply</th><th>Undo</th>
+      </tr></thead>
+      <tbody id="tracker-tbody"><tr><td colspan="11" class="empty-state">No applications yet. Use the Applied button in the Jobs tab.</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- TAB 3: ATS SCORE                                                         -->
+<!-- ======================================================================= -->
+<div class="tab-pane fade" id="tab-ats">
+  <div class="row g-3">
+    <!-- Left panel -->
+    <div class="col-12 col-lg-7">
+      <div class="card chart-card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center gap-2">
+          <div class="flex-grow-1">
+            <input id="ats-job-title-input" class="form-control form-control-sm"
+              placeholder="Job title (optional)" style="font-size:.82rem">
+          </div>
+          <button class="btn btn-sm btn-outline-secondary" onclick="atsClear()" title="Clear and enter description manually">Clear</button>
+          <div id="ats-score-ring" class="score-ring d-none">—</div>
+        </div>
+        <div class="card-body d-flex flex-column" style="padding:.75rem">
+          <div id="ats-job-label" class="text-muted mb-2" style="font-size:.78rem"></div>
+          <textarea id="ats-desc-input" class="form-control flex-grow-1"
+            placeholder="Paste job description here, or click ⚡ on a job in the Jobs tab to pre-fill…"
+            style="font-size:.8rem;resize:none;min-height:320px"></textarea>
+        </div>
+      </div>
+    </div>
+    <!-- Right panel -->
+    <div class="col-12 col-lg-5">
+      <div class="card chart-card mb-3">
+        <div class="card-header">Upload Resume</div>
+        <div class="card-body">
+          <div class="mb-2">
+            <input type="file" id="ats-file" class="form-control form-control-sm" accept=".pdf,.docx,.doc">
+            <div class="form-text">PDF or DOCX — deleted from server immediately after scoring.</div>
+          </div>
+          <button class="btn btn-primary btn-sm w-100" id="ats-run-btn" onclick="runAtsScore()">
+            Run Score
+          </button>
+          <div id="ats-spinner" class="text-center mt-2 d-none">
+            <div class="spinner-border spinner-border-sm text-primary"></div>
+            <span class="ms-2" style="font-size:.82rem">Scoring…</span>
+          </div>
+          <div id="ats-error" class="alert alert-danger mt-2 d-none py-2" style="font-size:.82rem"></div>
+        </div>
+      </div>
+
+      <div class="card chart-card" id="ats-results-card" style="display:none!important">
+        <div class="card-header">Results</div>
+        <div class="card-body" style="font-size:.82rem">
+          <div class="mb-2">
+            <strong>Matched Skills</strong>
+            <div id="ats-matched" class="mt-1"></div>
+          </div>
+          <div class="mb-2">
+            <strong>Missing Skills</strong>
+            <div id="ats-unmatched" class="mt-1"></div>
+          </div>
+          <div class="mb-2">
+            <strong>Suggestion</strong>
+            <div id="ats-suggestions" class="text-muted fst-italic mt-1"></div>
+          </div>
+          <div class="mt-3">
+            <a id="ats-apply-link" href="#" target="_blank" rel="noopener"
+               class="btn btn-outline-primary btn-sm w-100">Apply →</a>
+          </div>
+          <!-- Score breakdown -->
+          <div class="mt-3" id="ats-breakdown">
+            <strong>Score Breakdown</strong>
+            <div class="mt-1" id="ats-breakdown-bars"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- TAB 4: ANALYTICS                                                         -->
+<!-- ======================================================================= -->
+<div class="tab-pane fade" id="tab-analytics">
+
+  <!-- Section A: Scraping -->
+  <div class="section-title">Scraping &amp; Matching</div>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-number" id="stat-total">—</div><div class="stat-label">Jobs in DB</div>
+    </div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-number" id="stat-avg">—</div><div class="stat-label">Avg Score</div>
+    </div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-number" id="stat-max">—</div><div class="stat-label">Best Score</div>
+    </div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-number" id="stat-above">—</div><div class="stat-label">Above Threshold</div>
+    </div></div></div>
+  </div>
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-7"><div class="card chart-card h-100">
+      <div class="card-header">Avg Score per Run (by Profile)</div>
+      <div class="card-body"><canvas id="chart-runs" height="220"></canvas></div>
+    </div></div>
+    <div class="col-12 col-md-5"><div class="card chart-card h-100">
+      <div class="card-header">Score Distribution</div>
+      <div class="card-body"><canvas id="chart-dist" height="220"></canvas></div>
+    </div></div>
+  </div>
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-5"><div class="card chart-card h-100">
+      <div class="card-header">Jobs per Profile</div>
+      <div class="card-body"><canvas id="chart-profiles" height="200"></canvas></div>
+    </div></div>
+    <div class="col-12 col-md-7"><div class="card chart-card h-100">
+      <div class="card-header">Top Companies by Job Count</div>
+      <div class="card-body"><canvas id="chart-companies" height="200"></canvas></div>
+    </div></div>
+  </div>
+
+  <!-- Section B: Applications -->
+  <div class="section-title mt-2">Applications</div>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-number" id="app-total">—</div><div class="stat-label">Jobs Applied</div>
+    </div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-number" id="app-first" style="font-size:1.2rem">—</div><div class="stat-label">First Applied</div>
+    </div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-number" id="app-last" style="font-size:1.2rem">—</div><div class="stat-label">Last Applied</div>
+    </div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-number" id="app-days">—</div><div class="stat-label">Days Job Hunting</div>
+    </div></div></div>
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-md-5"><div class="card chart-card h-100">
+      <div class="card-header">Applications by Status</div>
+      <div class="card-body"><canvas id="chart-status-pie" height="220"></canvas></div>
+    </div></div>
+    <div class="col-12 col-md-7"><div class="card chart-card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Weekly Applications Timeline</span>
+        <div id="status-filter-checks" class="d-flex gap-2 flex-wrap" style="font-size:.75rem"></div>
+      </div>
+      <div class="card-body"><canvas id="chart-timeline" height="220"></canvas></div>
+    </div></div>
+  </div>
+
+  <!-- Funnel + Conversion -->
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-md-7"><div class="card chart-card h-100">
+      <div class="card-header">Application Funnel</div>
+      <div class="card-body"><canvas id="chart-funnel" height="180"></canvas></div>
+    </div></div>
+    <div class="col-12 col-md-5"><div class="card chart-card h-100">
+      <div class="card-header">Conversion Rates</div>
+      <div class="card-body d-flex flex-column justify-content-center gap-3" id="conversion-rates">
+        <div class="text-muted text-center" style="font-size:.82rem">No data yet.</div>
+      </div>
+    </div></div>
+  </div>
+
+</div><!-- /tab-analytics -->
+
+</div><!-- /tab-content -->
+</div><!-- /container -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ============================================================
+// Helpers
+// ============================================================
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtDate(s){ return s ? s.slice(0,10) : '—'; }
+function fmtDaysAgo(s){
+  if(!s) return '—';
+  const d = Math.floor((Date.now() - new Date(s).getTime()) / 86400000);
+  return d === 0 ? 'Today' : d === 1 ? '1d ago' : `${d}d ago`;
+}
+function scoreBadge(v){
+  const cls = v>=60?'score-high':v>=40?'score-mid':'score-low';
+  return `<span class="score-badge ${cls}">${v}</span>`;
+}
+function tags(arr,cls='tag'){
+  if(!arr||!arr.length) return '<span class="text-muted" style="font-size:.7rem">—</span>';
+  const shown=arr.slice(0,6).map(t=>`<span class="${cls}">${esc(t)}</span>`).join(' ');
+  return shown + (arr.length>6?` <span class="text-muted" style="font-size:.7rem">+${arr.length-6}</span>`:'');
+}
+function remoteBadge(r){
+  if(!r) return 'bg-secondary';
+  const l=r.toLowerCase();
+  if(l.includes('remote')) return 'bg-success';
+  if(l.includes('hybrid')) return 'bg-warning text-dark';
+  return 'bg-secondary';
+}
+function visaBadge(v){
+  if(v==='Yes') return '<span class="badge bg-success">✓</span>';
+  if(v==='No')  return '<span class="badge bg-danger">✗</span>';
+  return '<span class="badge bg-secondary text-white">?</span>';
+}
+function statusBadge(s){
+  const labels={submitted:'Submitted',in_review:'In Review',interviewing:'Interviewing',
+                offer_extended:'Offer',rejected:'Rejected',ghosted:'Ghosted'};
+  const cls=`status-${s||'submitted'}`;
+  return `<span class="badge ${cls}">${labels[s]||s||'—'}</span>`;
+}
+let _charts={};
+function destroyChart(id){ if(_charts[id]){_charts[id].destroy();delete _charts[id];} }
+
+// Profile abbreviations (display only — filter values stay as full names)
+const _profileAbbrMap = {'ML Engineer':'ML','Data Scientist':'DS','Data Engineer':'DE','General':'G'};
+function profileAbbr(p){ return _profileAbbrMap[p]||p||'—'; }
+
+// Map scraped ISO timestamp → cron-slot bucket label ("9AM", "12PM", "3PM", "6PM")
+function scrapedBucket(iso){
+  if(!iso) return '—';
+  const d = new Date(iso);
+  const h = d.getHours(); // local hour
+  const date = d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const slot = h<12?'9AM':h<15?'12PM':h<18?'3PM':'6PM';
+  return `${date} · ${slot}`;
+}
+
+const STATUS_PALETTE = {
+  submitted:      '#7c83fd',
+  in_review:      '#ffbf49',
+  interviewing:   '#f96b4e',
+  offer_extended: '#2cb67d',
+  rejected:       '#e74c3c',
+  ghosted:        '#adb5bd',
+};
+const ALL_STATUSES = Object.keys(STATUS_PALETTE);
+
+// ============================================================
+// TAB 1: JOBS
+// ============================================================
+let _allJobs = [];
+
+// Multi-column sort: array of {col, asc} — index 0 is primary
+let _sortCols = [{col:'match_score', asc:false}];
+const _sortLabels  = {match_score:'Score', job_date_pub:'Pub Date', date_scraped:'Scraped'};
+const _sortDefAsc  = {match_score:false,   job_date_pub:true,       date_scraped:true};
+
+function updateSortHeaders(){
+  Object.keys(_sortLabels).forEach(c=>{
+    const th = document.getElementById('th-'+c);
+    if(!th) return;
+    const idx = _sortCols.findIndex(s=>s.col===c);
+    const base = _sortLabels[c];
+    if(idx<0){ th.textContent=base; return; }
+    const arrow = _sortCols[idx].asc?' ▲':' ▼';
+    const num   = _sortCols.length>1?` [${idx+1}]`:'';
+    th.textContent = base+arrow+num;
+  });
+}
+
+function setSort(col, evt){
+  if(evt && evt.shiftKey){
+    // Shift+click: add as secondary or toggle direction if already present
+    const idx = _sortCols.findIndex(s=>s.col===col);
+    if(idx>=0) _sortCols[idx].asc = !_sortCols[idx].asc;
+    else _sortCols.push({col, asc:_sortDefAsc[col]});
+  } else {
+    // Normal click: toggle direction if already primary, else replace all
+    if(_sortCols[0]?.col===col) _sortCols[0].asc = !_sortCols[0].asc;
+    else _sortCols = [{col, asc:_sortDefAsc[col]}];
+  }
+  updateSortHeaders();
+  renderJobs();
+}
+
+async function loadJobs(){
+  const days      = document.getElementById('f-days').value;
+  const dateType  = document.getElementById('f-date-type').value;
+  const resp      = await fetch(`/api/jobs?days=${days}&date_type=${dateType}`);
+  _allJobs        = await resp.json();
+  renderJobs();
+}
+
+function renderJobs(){
+  const profile = document.getElementById('f-profile').value;
+  const remote  = document.getElementById('f-remote').value;
+  const visa    = document.getElementById('f-visa').value;
+  const minS    = parseFloat(document.getElementById('f-score').value)||0;
+  const q       = document.getElementById('f-search').value.toLowerCase();
+
+  const jobs = _allJobs.filter(j=>{
+    if(profile && j.profile!==profile) return false;
+    if(remote  && j.remote_type!==remote) return false;
+    if(visa    && j.visa_sponsorship!==visa) return false;
+    if(j.match_score<minS) return false;
+    if(q && !j.job_title?.toLowerCase().includes(q) && !j.company?.toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a,b)=>{
+    for(const {col,asc} of _sortCols){
+      let va=a[col], vb=b[col];
+      let cmp;
+      if(col==='match_score'){ va=va||0; vb=vb||0; cmp=va-vb; }
+      else { va=va||''; vb=vb||''; cmp=va.localeCompare(vb); }
+      if(cmp!==0) return asc?cmp:-cmp;
+    }
+    return 0;
+  });
+
+  document.getElementById('jobs-count').textContent=`${jobs.length} job(s)`;
+
+  const tbody=document.getElementById('jobs-tbody');
+  if(!jobs.length){
+    tbody.innerHTML=`<tr><td colspan="15" class="empty-state">No jobs match filters.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML=jobs.map(j=>{
+    const matched   = Array.isArray(j.matched_keywords)?j.matched_keywords:[];
+    const unmatched = Array.isArray(j.unmatched_keywords)?j.unmatched_keywords:[];
+    const appliedCls = j.applied ? 'btn-applied yes' : 'btn-applied no';
+    const appliedLbl = j.applied ? '✓ Applied' : 'Apply?';
+    return `<tr>
+      <td>${scoreBadge(j.match_score)}</td>
+      <td><span class="badge bg-secondary">${esc(profileAbbr(j.profile))}</span></td>
+      <td><strong>${esc(j.job_title||'')}</strong></td>
+      <td>${esc(j.company||'')}</td>
+      <td style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+          title="${esc(j.location||'')}">${esc(j.location||'—')}</td>
+      <td><span class="badge ${remoteBadge(j.remote_type)}">${esc(j.remote_type||'—')}</span></td>
+      <td>${visaBadge(j.visa_sponsorship)}</td>
+      <td style="white-space:nowrap">${fmtDate(j.job_date_pub)}</td>
+      <td style="white-space:nowrap">${scrapedBucket(j.date_scraped)}</td>
+      <td style="max-width:140px">${tags(matched)}</td>
+      <td style="max-width:140px">${tags(unmatched,'tag tag-miss')}</td>
+      <td style="font-size:.72rem">${esc(j.best_resume||'—')}</td>
+      <td>
+        <button class="btn btn-sm ${appliedCls}" onclick="toggleApplied('${j.job_id}',this)">
+          ${appliedLbl}
+        </button>
+      </td>
+      <td>
+        <button class="btn btn-sm btn-outline-secondary apply-btn"
+          onclick="openAtsTab('${esc(j.job_id)}')">⚡</button>
+      </td>
+      <td>${j.apply_url?`<a href="${esc(j.apply_url)}" target="_blank" rel="noopener"
+        class="btn btn-outline-primary btn-sm apply-btn">Apply</a>`:'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// Two-stage confirmation: first click arms, second click fires within 3s
+const _applyTimers = {};
+
+function toggleApplied(jobId, btn){
+  const isApplied = btn.classList.contains('yes');
+  const pendingKey = `${jobId}-${isApplied}`;
+
+  if(_applyTimers[pendingKey]){
+    // Second click — confirmed, fire the API call
+    clearTimeout(_applyTimers[pendingKey]);
+    delete _applyTimers[pendingKey];
+    _doToggleApplied(jobId, btn);
+    return;
+  }
+
+  // First click — arm the button
+  const origClass = btn.className;
+  const origText  = btn.textContent;
+
+  if(isApplied){
+    btn.className = 'btn btn-sm btn-applied btn-outline-danger';
+    btn.textContent = 'Undo? Click again';
+  } else {
+    btn.className = 'btn btn-sm btn-applied btn-warning';
+    btn.textContent = 'Confirm apply?';
+  }
+
+  _applyTimers[pendingKey] = setTimeout(()=>{
+    // Timed out — revert
+    delete _applyTimers[pendingKey];
+    btn.className = origClass;
+    btn.textContent = origText;
+  }, 3000);
+}
+
+async function _doToggleApplied(jobId, btn){
+  btn.disabled = true;
+  const resp = await fetch(`/api/jobs/${jobId}/apply`,{method:'POST'});
+  btn.disabled = false;
+  if(!resp.ok){ alert('Failed to update applied status'); return; }
+  const updated = await resp.json();
+  const isApplied = updated.applied===1;
+  btn.className = `btn btn-sm btn-applied ${isApplied?'yes':'no'}`;
+  btn.textContent = isApplied ? '✓ Applied' : 'Apply?';
+  const job = _allJobs.find(j=>j.job_id===jobId);
+  if(job){ job.applied=updated.applied; job.applied_date=updated.applied_date; }
+}
+
+['f-profile','f-remote','f-visa','f-score'].forEach(id=>
+  document.getElementById(id).addEventListener('change',renderJobs));
+document.getElementById('f-search').addEventListener('input',renderJobs);
+
+// ============================================================
+// TAB 2: TRACKER
+// ============================================================
+
+// Two-stage follow-up button state
+const _followupTimers = {};
+
+async function loadTracker(){
+  const resp = await fetch('/api/tracker');
+  const jobs = await resp.json();
+  document.getElementById('tracker-count').textContent=`${jobs.length} application(s)`;
+
+  // Show/hide follow-up banner
+  const dueCount = jobs.filter(j=>j.follow_up_due).length;
+  const banner = document.getElementById('followup-banner');
+  if(dueCount > 0){
+    document.getElementById('followup-banner-text').textContent=
+      `${dueCount} application${dueCount>1?'s':''} need${dueCount===1?'s':''} a follow-up (applied 5+ days ago with no response).`;
+    banner.style.display='flex';
+  } else {
+    banner.style.display='none';
+  }
+
+  const tbody=document.getElementById('tracker-tbody');
+  if(!jobs.length){
+    tbody.innerHTML=`<tr><td colspan="11" class="empty-state">No applications yet.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML=jobs.map(j=>{
+    const statusOpts=ALL_STATUSES.map(s=>
+      `<option value="${s}" ${j.application_status===s?'selected':''}>${s.replace('_',' ')}</option>`
+    ).join('');
+
+    // Follow-up cell
+    let fuCell = '';
+    if(j.follow_up_status === 'done'){
+      fuCell = `<span class="badge bg-success">Done ✓</span>`;
+    } else if(j.follow_up_status === 'not_reachable'){
+      fuCell = `<span class="badge bg-secondary">Not Reachable</span>`;
+    } else if(j.follow_up_due){
+      fuCell = `<button class="btn btn-sm btn-warning followup-btn" id="fu-btn-${j.job_id}"
+        onclick="followupArm('${j.job_id}')">📬 Follow up</button>`;
+    } else {
+      fuCell = `<span class="text-muted" style="font-size:.75rem">—</span>`;
+    }
+
+    return `<tr ${j.follow_up_due && !j.follow_up_status ? 'class="table-warning"' : ''}>
+      <td>${statusBadge(j.application_status)}</td>
+      <td><strong>${esc(j.job_title||'')}</strong></td>
+      <td>${esc(j.company||'')}</td>
+      <td style="white-space:nowrap">${fmtDate(j.applied_date)}</td>
+      <td>${fmtDaysAgo(j.applied_date)}</td>
+      <td>${esc(j.salary_range||'—')}</td>
+      <td style="min-width:130px" id="fu-cell-${j.job_id}">${fuCell}</td>
+      <td style="min-width:180px">
+        <textarea class="form-control form-control-sm" rows="2"
+          style="font-size:.75rem;resize:vertical"
+          placeholder="Add notes…"
+          onblur="saveNotes('${j.job_id}',this)"
+          >${esc(j.notes||'')}</textarea>
+        <span class="text-success notes-saved-${j.job_id}" style="font-size:.68rem;display:none">Saved ✓</span>
+      </td>
+      <td>
+        <select class="form-select form-select-sm" style="width:130px;font-size:.75rem"
+          onchange="updateStatus('${j.job_id}',this.value)">
+          ${statusOpts}
+        </select>
+      </td>
+      <td>${j.apply_url?`<a href="${esc(j.apply_url)}" target="_blank" rel="noopener"
+        class="btn btn-outline-primary btn-sm apply-btn">Apply</a>`:'—'}</td>
+      <td>
+        <button class="btn btn-sm btn-outline-danger apply-btn"
+          onclick="undoApplied('${j.job_id}',this)">Undo</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// Two-stage follow-up: first click shows inline options, times out after 4s
+function followupArm(jobId){
+  const btn = document.getElementById(`fu-btn-${jobId}`);
+  if(!btn) return;
+
+  // If already armed, cancel
+  if(_followupTimers[jobId]){
+    clearTimeout(_followupTimers[jobId]);
+    delete _followupTimers[jobId];
+    _followupRevert(jobId);
+    return;
+  }
+
+  // Replace button with inline options
+  const cell = document.getElementById(`fu-cell-${jobId}`);
+  cell.innerHTML = `
+    <div class="d-flex flex-column gap-1" id="fu-options-${jobId}">
+      <small class="text-muted" style="font-size:.68rem">Did you follow up?</small>
+      <div class="d-flex gap-1 flex-wrap">
+        <button class="btn btn-xs btn-success" style="font-size:.7rem;padding:2px 6px"
+          onclick="followupCommit('${jobId}','done')">✓ Done</button>
+        <button class="btn btn-xs btn-secondary" style="font-size:.7rem;padding:2px 6px"
+          onclick="followupCommit('${jobId}','not_reachable')">Not Reachable</button>
+        <button class="btn btn-xs btn-outline-secondary" style="font-size:.7rem;padding:2px 6px"
+          onclick="followupCancel('${jobId}')">✕</button>
+      </div>
+    </div>`;
+
+  // Auto-revert after 4s
+  _followupTimers[jobId] = setTimeout(()=>{
+    delete _followupTimers[jobId];
+    _followupRevert(jobId);
+  }, 4000);
+}
+
+function _followupRevert(jobId){
+  const cell = document.getElementById(`fu-cell-${jobId}`);
+  if(cell){
+    cell.innerHTML = `<button class="btn btn-sm btn-warning followup-btn" id="fu-btn-${jobId}"
+      onclick="followupArm('${jobId}')">📬 Follow up</button>`;
+  }
+}
+
+function followupCancel(jobId){
+  if(_followupTimers[jobId]){ clearTimeout(_followupTimers[jobId]); delete _followupTimers[jobId]; }
+  _followupRevert(jobId);
+}
+
+async function followupCommit(jobId, status){
+  if(_followupTimers[jobId]){ clearTimeout(_followupTimers[jobId]); delete _followupTimers[jobId]; }
+  const resp = await fetch(`/api/jobs/${jobId}/followup`,{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({status})
+  });
+  if(!resp.ok){ alert('Failed to save follow-up'); return; }
+  // Update cell inline without full reload
+  const cell = document.getElementById(`fu-cell-${jobId}`);
+  if(cell){
+    const badge = status==='done'
+      ? `<span class="badge bg-success">Done ✓</span>`
+      : `<span class="badge bg-secondary">Not Reachable</span>`;
+    cell.innerHTML = badge;
+  }
+  // Remove table-warning highlight from row
+  const row = cell && cell.closest('tr');
+  if(row) row.classList.remove('table-warning');
+  // Refresh banner count
+  const bannerText = document.getElementById('followup-banner-text');
+  if(bannerText){
+    const cur = parseInt(bannerText.textContent) || 1;
+    if(cur <= 1){
+      document.getElementById('followup-banner').style.display='none';
+    } else {
+      bannerText.textContent = `${cur-1} application${cur-1>1?'s':''} need${cur-1===1?'s':''} a follow-up (applied 5+ days ago with no response).`;
+    }
+  }
+}
+
+async function updateStatus(jobId, status){
+  const resp=await fetch(`/api/jobs/${jobId}/status`,{
+    method:'PUT',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({status})
+  });
+  if(!resp.ok){ alert('Failed to update status'); }
+}
+
+async function saveNotes(jobId, textarea){
+  const notes = textarea.value;
+  await fetch(`/api/jobs/${jobId}/notes`,{
+    method:'PUT', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({notes})
+  });
+  // Flash "Saved ✓" briefly
+  const indicator = document.querySelector(`.notes-saved-${jobId}`);
+  if(indicator){
+    indicator.style.display='inline';
+    setTimeout(()=>{ indicator.style.display='none'; }, 1500);
+  }
+}
+
+async function undoApplied(jobId, btn){
+  if(!confirm('Remove this application?')) return;
+  const resp=await fetch(`/api/jobs/${jobId}/apply`,{method:'POST'});
+  if(!resp.ok){ alert('Failed'); return; }
+  await loadTracker();
+}
+
+document.getElementById('btn-tracker-tab').addEventListener('shown.bs.tab', loadTracker);
+
+// ============================================================
+// TAB 3: ATS SCORE
+// ============================================================
+let _atsJobId = null;
+
+function atsClear(){
+  _atsJobId = null;
+  document.getElementById('ats-job-label').textContent = '';
+  document.getElementById('ats-job-title-input').value = '';
+  document.getElementById('ats-desc-input').value = '';
+  document.getElementById('ats-score-ring').classList.add('d-none');
+  document.getElementById('ats-score-ring').textContent = '—';
+  document.getElementById('ats-results-card').style.display = 'none';
+  document.getElementById('ats-error').classList.add('d-none');
+  document.getElementById('ats-file').value = '';
+}
+
+function openAtsTab(jobId){
+  _atsJobId = jobId;
+  const job = _allJobs.find(j=>j.job_id===jobId);
+  if(job){
+    document.getElementById('ats-job-label').textContent = `From DB: ${job.job_title} @ ${job.company}`;
+    document.getElementById('ats-job-title-input').value = job.job_title || '';
+    document.getElementById('ats-desc-input').value =
+      job.description || '(No description stored — run pipeline first)';
+  }
+  // Reset results
+  document.getElementById('ats-score-ring').classList.add('d-none');
+  document.getElementById('ats-score-ring').textContent = '—';
+  document.getElementById('ats-results-card').style.display = 'none';
+  document.getElementById('ats-error').classList.add('d-none');
+  document.getElementById('ats-file').value = '';
+  // Switch tab
+  bootstrap.Tab.getOrCreateInstance(document.getElementById('btn-ats-tab')).show();
+}
+
+function _atsShowResult(data){
+  // Score ring
+  const ring = document.getElementById('ats-score-ring');
+  ring.classList.remove('d-none');
+  ring.textContent = data.score;
+  const pct = data.score / 100;
+  ring.style.borderColor = pct>=.6?'#2cb67d':pct>=.4?'#ffbf49':'#e74c3c';
+
+  // Skills + suggestions
+  document.getElementById('ats-matched').innerHTML = tags(data.matched||[]);
+  document.getElementById('ats-unmatched').innerHTML = tags(data.unmatched||[],'tag tag-miss');
+  document.getElementById('ats-suggestions').textContent = data.suggestions||'—';
+
+  // Apply link
+  const alink = document.getElementById('ats-apply-link');
+  if(data.apply_url){ alink.href=data.apply_url; alink.style.display=''; }
+  else { alink.style.display='none'; }
+
+  // Breakdown bars
+  const breakdown=[
+    {label:'Keyword',val:data.keyword_score},
+    {label:'Semantic',val:data.semantic_score},
+    {label:'Title',val:data.title_score},
+    {label:'Experience',val:data.experience_score},
+  ];
+  document.getElementById('ats-breakdown-bars').innerHTML=breakdown.map(b=>`
+    <div class="d-flex align-items-center mb-1" style="font-size:.75rem">
+      <span style="width:75px">${b.label}</span>
+      <div class="progress flex-grow-1" style="height:8px">
+        <div class="progress-bar" style="width:${b.val}%;background:#7c83fd"></div>
+      </div>
+      <span class="ms-2" style="width:32px">${b.val}</span>
+    </div>`).join('');
+
+  document.getElementById('ats-results-card').style.removeProperty('display');
+}
+
+async function runAtsScore(){
+  const fileInput = document.getElementById('ats-file');
+  if(!fileInput.files.length){ alert('Please upload a resume file'); return; }
+
+  const description = document.getElementById('ats-desc-input').value.trim();
+  if(!_atsJobId && !description){
+    alert('Paste a job description or select a job from the Jobs tab (⚡ button)');
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append('resume', fileInput.files[0]);
+
+  let endpoint;
+  if(_atsJobId){
+    // Score against DB job — description textarea can override the stored one
+    formData.append('job_id', _atsJobId);
+    if(description) formData.append('description_override', description);
+    endpoint = '/api/ats-score';
+  } else {
+    // Score against manually pasted description
+    formData.append('description', description);
+    const titleVal = document.getElementById('ats-job-title-input').value.trim();
+    if(titleVal) formData.append('job_title', titleVal);
+    endpoint = '/api/ats-score-text';
+  }
+
+  document.getElementById('ats-run-btn').disabled = true;
+  document.getElementById('ats-spinner').classList.remove('d-none');
+  document.getElementById('ats-error').classList.add('d-none');
+  document.getElementById('ats-results-card').style.display = 'none';
+
+  try {
+    const resp = await fetch(endpoint, {method:'POST', body:formData});
+    const data = await resp.json();
+    if(!resp.ok){ throw new Error(data.error||'Scoring failed'); }
+    _atsShowResult(data);
+    fileInput.value = '';
+  } catch(err){
+    const errEl = document.getElementById('ats-error');
+    errEl.textContent = err.message;
+    errEl.classList.remove('d-none');
+  } finally {
+    document.getElementById('ats-run-btn').disabled = false;
+    document.getElementById('ats-spinner').classList.add('d-none');
+  }
+}
+
+// ============================================================
+// TAB 4: ANALYTICS
+// ============================================================
+async function loadAnalytics(){
+  const [scrapeResp, appResp] = await Promise.all([
+    fetch('/api/analytics'),
+    fetch('/api/analytics/applications'),
+  ]);
+  const scrape = await scrapeResp.json();
+  const app    = await appResp.json();
+
+  // --- Section A: Scraping stats ---
+  const runs=scrape.runs||[];
+  if(runs.length){
+    const total=runs.reduce((s,r)=>s+r.total_jobs,0);
+    const avg=(runs.reduce((s,r)=>s+r.avg_score*r.total_jobs,0)/total).toFixed(1);
+    const max=Math.max(...runs.map(r=>r.max_score)).toFixed(1);
+    const above=runs.reduce((s,r)=>s+r.jobs_above_threshold,0);
+    document.getElementById('stat-total').textContent=total;
+    document.getElementById('stat-avg').textContent=avg;
+    document.getElementById('stat-max').textContent=max;
+    document.getElementById('stat-above').textContent=above;
+  }
+
+  // Chart: avg score per run by profile
+  {
+    destroyChart('runs');
+    const profiles=[...new Set(runs.map(r=>r.profile))];
+    const dates=[...new Set(runs.map(r=>r.run_date))].sort();
+    const palette=['#7c83fd','#f96b4e','#2cb67d','#ffbf49','#a78bfa'];
+    _charts['runs']=new Chart(document.getElementById('chart-runs'),{
+      type:'line',
+      data:{labels:dates,datasets:profiles.map((p,i)=>({
+        label:p,
+        data:dates.map(d=>{const r=runs.find(x=>x.run_date===d&&x.profile===p);return r?r.avg_score:null;}),
+        borderColor:palette[i%palette.length],
+        backgroundColor:palette[i%palette.length]+'22',
+        tension:.35,spanGaps:true,fill:false,
+      }))},
+      options:{plugins:{legend:{position:'top'}},
+        scales:{y:{min:0,max:100,title:{display:true,text:'Avg Score'}},
+                x:{title:{display:true,text:'Run Date'}}}},
+    });
+  }
+
+  // Chart: score distribution
+  {
+    destroyChart('dist');
+    const dist=scrape.score_distribution||[];
+    _charts['dist']=new Chart(document.getElementById('chart-dist'),{
+      type:'bar',
+      data:{labels:dist.map(d=>`${d.bucket}–${d.bucket+9}`),
+        datasets:[{label:'Jobs',data:dist.map(d=>d.count),
+          backgroundColor:'#7c83fd99',borderColor:'#7c83fd',borderWidth:1}]},
+      options:{plugins:{legend:{display:false}},
+        scales:{y:{beginAtZero:true},x:{title:{display:true,text:'Score Range'}}}},
+    });
+  }
+
+  // Chart: jobs per profile (doughnut)
+  {
+    destroyChart('profiles');
+    const ps=scrape.profile_summary||[];
+    const pal=['#7c83fd','#f96b4e','#2cb67d','#ffbf49','#a78bfa','#38bdf8'];
+    _charts['profiles']=new Chart(document.getElementById('chart-profiles'),{
+      type:'doughnut',
+      data:{labels:ps.map(p=>p.profile||'General'),
+        datasets:[{data:ps.map(p=>p.total),backgroundColor:ps.map((_,i)=>pal[i%pal.length])}]},
+      options:{plugins:{legend:{position:'right'}}},
+    });
+  }
+
+  // Chart: top companies
+  {
+    destroyChart('companies');
+    const tc=(scrape.top_companies||[]).slice(0,12);
+    _charts['companies']=new Chart(document.getElementById('chart-companies'),{
+      type:'bar',
+      data:{labels:tc.map(c=>c.company),
+        datasets:[{label:'Jobs',data:tc.map(c=>c.job_count),
+          backgroundColor:'#2cb67d99',borderColor:'#2cb67d',borderWidth:1}]},
+      options:{indexAxis:'y',plugins:{legend:{display:false}},
+        scales:{x:{beginAtZero:true}}},
+    });
+  }
+
+  // --- Section B: Application stats ---
+  document.getElementById('app-total').textContent = app.total_applied ?? '0';
+  document.getElementById('app-first').textContent = app.first_applied ?? '—';
+  document.getElementById('app-last').textContent  = app.last_applied  ?? '—';
+  document.getElementById('app-days').textContent  = app.days_since_start!=null ? app.days_since_start+'d' : '—';
+
+  // Chart: status pie
+  {
+    destroyChart('status-pie');
+    const byStatus = app.by_status || {};
+    const statuses = Object.keys(byStatus).filter(s=>byStatus[s]>0);
+    if(statuses.length){
+      _charts['status-pie']=new Chart(document.getElementById('chart-status-pie'),{
+        type:'doughnut',
+        data:{labels:statuses.map(s=>s.replace('_',' ')),
+          datasets:[{data:statuses.map(s=>byStatus[s]),
+            backgroundColor:statuses.map(s=>STATUS_PALETTE[s]||'#ccc')}]},
+        options:{plugins:{legend:{position:'right'}}},
+      });
+    }
+  }
+
+  // Chart: weekly timeline (stacked bar)
+  {
+    destroyChart('timeline');
+    const timeline = app.weekly_timeline || [];
+    const weeks = [...new Set(timeline.map(r=>r.week))].sort();
+
+    // Build status filter checkboxes
+    const usedStatuses = [...new Set(timeline.map(r=>r.application_status).filter(Boolean))];
+    let activeStatuses = new Set(usedStatuses);
+
+    function buildTimeline(){
+      destroyChart('timeline');
+      if(!weeks.length) return;
+      const datasets = [...activeStatuses].map(st=>({
+        label: st.replace('_',' '),
+        data: weeks.map(w=>{
+          const r=timeline.find(x=>x.week===w&&x.application_status===st);
+          return r?r.cnt:0;
+        }),
+        backgroundColor: STATUS_PALETTE[st]||'#ccc',
+        stack:'a',
+      }));
+      _charts['timeline']=new Chart(document.getElementById('chart-timeline'),{
+        type:'bar',
+        data:{labels:weeks,datasets},
+        options:{plugins:{legend:{position:'top'}},
+          scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}}},
+      });
+    }
+
+    // Render checkboxes
+    const container=document.getElementById('status-filter-checks');
+    container.innerHTML=usedStatuses.map(s=>`
+      <label class="d-flex align-items-center gap-1" style="cursor:pointer">
+        <input type="checkbox" checked data-status="${s}"
+          onchange="toggleTimelineStatus('${s}',this.checked)">
+        <span style="color:${STATUS_PALETTE[s]||'#ccc'}">${s.replace('_',' ')}</span>
+      </label>`).join('');
+
+    window._activeStatuses = activeStatuses;
+    window._buildTimeline = buildTimeline;
+    buildTimeline();
+  }
+
+  // --- Funnel + Conversion rates ---
+  {
+    const s = app.by_status || {};
+    const n = k => s[k] || 0;
+
+    // Funnel stages: cumulative — each stage includes all more-advanced stages
+    // Applied  = everyone who ever applied (all statuses)
+    // Review   = progressed past submitted
+    // Interview= progressed past review
+    // Offer    = got an offer
+    const applied    = Object.values(s).reduce((a,b)=>a+b, 0);
+    const toReview   = n('in_review') + n('interviewing') + n('offer_extended');
+    const toInterview= n('interviewing') + n('offer_extended');
+    const toOffer    = n('offer_extended');
+
+    const stages = [
+      { label: 'Applied',     value: applied,     color: '#7c83fd' },
+      { label: 'In Review',   value: toReview,    color: '#ffbf49' },
+      { label: 'Interviewing',value: toInterview, color: '#f96b4e' },
+      { label: 'Offer',       value: toOffer,     color: '#2cb67d' },
+    ];
+
+    // Funnel chart (horizontal bar, centered)
+    destroyChart('funnel');
+    if(applied > 0){
+      _charts['funnel'] = new Chart(document.getElementById('chart-funnel'), {
+        type: 'bar',
+        data: {
+          labels: stages.map(s => s.label),
+          datasets: [{
+            data: stages.map(s => s.value),
+            backgroundColor: stages.map(s => s.color),
+            borderRadius: 4,
+          }],
+        },
+        options: {
+          indexAxis: 'y',
+          plugins: { legend: { display: false },
+            tooltip: { callbacks: { label: ctx => ` ${ctx.raw} applications` } } },
+          scales: {
+            x: { beginAtZero: true, max: applied, grid: { display: false } },
+            y: { grid: { display: false } },
+          },
+        },
+      });
+    }
+
+    // Conversion rate cards
+    const pct = (num, den) => den > 0 ? ((num/den)*100).toFixed(1)+'%' : '—';
+    const rates = [
+      { label: 'Applied → Review',    value: pct(toReview,    applied),    den: applied    },
+      { label: 'Review → Interview',  value: pct(toInterview, toReview),   den: toReview   },
+      { label: 'Interview → Offer',   value: pct(toOffer,     toInterview),den: toInterview },
+    ];
+    const overall = pct(toOffer, applied);
+
+    function rateColor(str){
+      if(str==='—') return '#adb5bd';
+      const n=parseFloat(str);
+      return n>=50?'#2cb67d':n>=25?'#ffbf49':'#e74c3c';
+    }
+
+    document.getElementById('conversion-rates').innerHTML = `
+      ${rates.map(r=>`
+        <div>
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span style="font-size:.8rem;color:#6c757d">${r.label}</span>
+            <span style="font-size:1.1rem;font-weight:700;color:${rateColor(r.value)}">${r.value}</span>
+          </div>
+          <div class="progress" style="height:6px">
+            <div class="progress-bar" style="width:${r.den>0?r.value:'0%'};background:${rateColor(r.value)}"></div>
+          </div>
+        </div>`).join('')}
+      <div class="border-top pt-2 mt-1 d-flex justify-content-between align-items-center">
+        <span style="font-size:.82rem;font-weight:600">Overall (Applied → Offer)</span>
+        <span style="font-size:1.4rem;font-weight:700;color:${rateColor(overall)}">${overall}</span>
+      </div>`;
+  }
+}
+
+function toggleTimelineStatus(status, active){
+  if(active) window._activeStatuses.add(status);
+  else window._activeStatuses.delete(status);
+  window._buildTimeline();
+}
+
+document.querySelector('[data-bs-target="#tab-analytics"]').addEventListener('shown.bs.tab', loadAnalytics);
+
+// ============================================================
+// Init
+// ============================================================
+loadJobs();
+</script>
+</body>
+</html>
