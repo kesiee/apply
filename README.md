@@ -20,7 +20,7 @@ An automated pipeline that scrapes job postings from 175+ company career pages a
 ### 1. Clone and set up
 
 ```bash
-git clone https://github.com/<your-username>/apply.git
+git clone https://github.com/kesiee/apply.git
 cd apply
 ./setup.sh
 ```
@@ -121,12 +121,28 @@ apply/
 
 The Flask app serves four tabs at `http://127.0.0.1:5000`:
 
-| Tab | Description |
-|-----|-------------|
-| **Jobs** | Browse scraped jobs with filters (days, profile, remote, visa, min score, search). Multi-column sortable. |
-| **Tracker** | Track application status (submitted, interviewing, offer, rejected, ghosted). Auto-ghosts after 30 days. |
-| **ATS Score** | Score a resume against any job description — either from the database or pasted text. |
-| **Analytics** | Scraping stats + application analytics with pie charts and stacked timelines. |
+### Jobs
+Browse scraped jobs with filters (days, profile, remote, visa, min score, search). Multi-column sortable.
+
+![Jobs Tab](app_images/apply_jobboard.png)
+
+### Tracker
+Track application status (submitted, interviewing, offer, rejected, ghosted). Auto-ghosts after 30 days.
+
+![Tracker Tab](app_images/apply_tracker.png)
+
+### ATS Score
+Score a resume against any job description — either from the database or pasted text.
+
+![ATS Score Tab](app_images/apply_ats_score.png)
+
+### Analytics
+Scraping stats + application analytics with pie charts and stacked timelines.
+
+![Analytics — Overview](app_images/apply_analyitcs_1.png)
+![Analytics — Application Stats](app_images/apply_analyitcs_2.png)
+![Analytics — Timeline](app_images/apply_analyitcs_3.png)
+![Analytics — Breakdown](app_images/apply_analyitcs_4.png)
 
 ## Cron Scheduling
 
